@@ -66,6 +66,7 @@
 .rx-stack{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .rx-stack i{display:block;height:100%;background:var(--c);flex:var(--n) 0 0;min-width:2px}
 .rx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--dim)}
+.bg8-board.rx-board{background:#000;border-color:#333}.bg8-grid.rx-tiers{gap:8px;max-width:950px}.rx-tier{display:flex;flex-direction:column;gap:2px}.rx-tier .bg8-h{filter:none}.rx-tier .bg8{width:max-content}
 .rx-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:-1px}
 .rx-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--c,var(--line));color:var(--c,var(--fg));border-radius:999px;padding:1px 9px;font:700 .75rem var(--body);white-space:nowrap}
 .rx-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -2196,26 +2197,42 @@ const RXTIER=[
  ['D',[]],
  ['E',['Super Shadow','Super Sonic','Mega Charizard X','Wario-Man','Meta Knight (Brawl)','Giga Dry Bowser','Giga Bowser','Mega Lucario']],
  ['F',['Giant Donkey Kong','Mega Mewtwo Y','Big Jigglypuff']]];
-const RXTC={S:['#4a2e22','#8a5a40'],A:['#463a20','#806a38'],B:['#34401a','#62782c'],C:['#1a3c3a','#2e7470'],D:['#1a1c48','#3a40a0'],E:['#3c2244','#6e4280'],F:['#36202e','#683c58']};
+const RXTC={S:['#4f3b2b','#3a2510'],A:['#4e4e2a','#373710'],B:['#2a4e3c','#083822'],C:['#2a2b4f','#0a0a3b'],D:['#452a4f','#2c0c39'],E:['#4f2a4e','#3b0d3b'],F:['#3c2a3b','#240923']};
 const RXERAS={'Project+':'P+','PMEX REMIX':'REMIX','REX 0':'REX 0','REX 0½':'REX ½'};
+/* REX Tier List sub-tiers. SS is everyone scoring 2.000 or better (the top of S); the rest of S stays one tier. A, B, C
+   and D split into thirds by placement: + top, plain middle, - bottom. S, E and F are never split. RXSC colours are the
+   Brawl tier list #8 ramp (red, brown, olive, green, teal, blue, purple), one step per tier in list order, measured off
+   the reference images; REX has 13 tiers to the ramp's 12, so a violet step sits between C and E. [cell, border]: the
+   border is a darker, stronger shade of the cell. D is not on the REX list; its entries only keep the table complete.
+   make_tiles.py (OBS tiles) reads RXSC and repeats this split. */
+const RXSC={SS:['#4e2a2b','#3b0e0f'],S:['#4f3b2b','#3a2510'],
+ 'A+':['#4f452a','#3a2e11'],A:['#4e4e2a','#373710'],'A-':['#3b4e2a','#263b13'],'B+':['#2b4e2a','#073a11'],B:['#2a4e3c','#083822'],'B-':['#2b4e4e','#093737'],
+ 'C+':['#2b3c4e','#082237'],C:['#2a2b4f','#0a0a3b'],'C-':['#3c2a4f','#220c39'],'D+':['#3c2a4f','#220c39'],D:['#452a4f','#2c0c39'],'D-':['#4a2a4f','#330c39'],
+ E:['#4f2a4e','#3b0d3b'],F:['#3c2a3b','#240923']};
+const rxSubTiers=()=>{const tiers=rxBlocks(RXTIER,t=>RXTC[t]),N=tiers.reduce((a,b)=>a+b.L.length,0),out=[];let i=0;
+ tiers.forEach(({t,L})=>{const ss=[],rest=[];L.forEach(o=>(1+(i++)*39/(N-1)<=2?ss:rest).push(o));
+  if(ss.length)out.push({t:'SS',L:ss});
+  if(t==='S'||t==='E'||t==='F'){if(rest.length)out.push({t,L:rest});return}
+  ['+','','-'].forEach((s,k)=>{const part=rest.filter((o,j)=>Math.floor(j*3/rest.length)===k);if(part.length)out.push({t:t+s,L:part})})});
+ return out.map(b=>({...b,c:RXSC[b.t]}))};
 function rxBoard(title,blocks,cell,score){let rank=0;
- return el('div',{className:'bg8-wrap'},el('div',{className:'bg8-board'},el('div',{className:'bg8-title'},el('i',{},'Super Smash REX'),' '+title),
-  el('div',{className:'bg8-grid'},blocks.map(({t,L,c})=>el('div',{className:'bg8',style:'--n:'+L.length+';--tc:'+c[0]+';--tb:'+c[1]},el('div',{className:'bg8-h'},t),
-   ...L.map(()=>el('div',{className:'bg8-c bg8-r'},String(++rank))),...L.map(cell),...L.map(o=>el('div',{className:'bg8-c bg8-s'},score(o))))))));
+ return el('div',{className:'bg8-wrap'},el('div',{className:'bg8-board rx-board'},el('div',{className:'bg8-title'},el('i',{},'Super Smash REX'),' '+title),
+  el('div',{className:'bg8-grid rx-tiers'},blocks.map(({t,L,c})=>{const rows=[];for(let i=0;i<L.length;i+=12)rows.push(L.slice(i,i+12));
+   return el('div',{className:'rx-tier',style:'--tc:'+c[0]+';--tb:'+c[1]},el('div',{className:'bg8-h'},t),
+    ...rows.map(R=>el('div',{className:'bg8',style:'--n:'+R.length},...R.map(()=>el('div',{className:'bg8-c bg8-r'},String(++rank))),...R.map(cell),...R.map(o=>el('div',{className:'bg8-c bg8-s'},score(o))))))}))));
 }
-const rxBlocks=(T,col)=>{const out=[];T.forEach(([t,L])=>{const rows=L.map(n=>({n:n.replace(/\?$/,''),g:n.endsWith('?')})).filter(o=>RXBY[o.n]);
- for(let i=0;i<rows.length;i+=12)out.push({t,c:col(t),L:rows.slice(i,i+12)})});return out};
+const rxBlocks=(T,col)=>T.map(([t,L])=>({t,c:col(t),L:L.map(n=>({n:n.replace(/\?$/,''),g:n.endsWith('?')})).filter(o=>RXBY[o.n])})).filter(b=>b.L.length);
 const rxCell=tip=>o=>{const f=RXBY[o.n],b=el('button',{type:'button',className:'bg8-c bg8-p'+(o.g?' rx-guess':''),style:'--h:'+rxHue(f.n),title:tip(o,f),onclick:()=>rxGo(f.n)},rxPic(f));b.setAttribute('aria-label',f.n);return b};
 function rxScreenList(){
- const blocks=rxBlocks(RXTIER,t=>RXTC[t]),rows=blocks.flatMap(b=>b.L),N=rows.length,placed=new Set(rows.map(o=>o.n));
- const sc=new Map(rows.map((o,i)=>[o.n,1+i*39/(N-1)]));
+ const blocks=rxSubTiers(),rows=blocks.flatMap(b=>b.L),N=rows.length,placed=new Set(rows.map(o=>o.n));
+ const sc=new Map(rows.map((o,i)=>[o.n,1+i*39/(N-1)])),tierOf=new Map(blocks.flatMap(b=>b.L.map(o=>[o.n,b.t])));
  const missing=RXF.filter(f=>!placed.has(f.n)),guess=rows.filter(o=>o.g).map(o=>o.n);
- const board=rxBoard('Tier List',blocks,rxCell((o,f)=>f.n+(f.l?' (L-Load)':'')+', score '+sc.get(f.n).toFixed(3)+', first in '+rxEra(f)+(o.g?'. Hidden in the screenshot, placed by elimination':'')),o=>sc.get(o.n).toFixed(3));
- const count=t=>(RXTIER.find(x=>x[0]===t)[1]).length;
+ const board=rxBoard('Tier List',blocks,rxCell((o,f)=>f.n+(f.l?' (L-Load)':'')+', '+tierOf.get(f.n)+' tier, score '+sc.get(f.n).toFixed(3)+', first in '+rxEra(f)+(o.g?'. Hidden in the screenshot, placed by elimination':'')),o=>sc.get(o.n).toFixed(3));
  return [
   el('div',{className:'rx-prose'},el('p',{},'The REX tier list, laid out in the Brawl tier list #8 style used by the Project M and Brawl Minus boards. Rank runs left to right, top to bottom. Tap a fighter to open their profile.'),
-   el('p',{},'The number under each fighter is a score on the same 1 to 40 scale as the Project M boards, where lower is better. The source picture gives an order but no numbers, so the score comes from placement alone: first place is 1.000, last is 40.000, and everyone between is spaced evenly. Two fighters a few places apart are close calls; it says nothing more than the order does.')),
-  el('div',{className:'rx-legend'},['S','A','B','C','D','E','F'].map(t=>el('span',{style:'--c:'+RXTC[t][1]},t+' · '+count(t)))),
+   el('p',{},'The number under each fighter is a score on the same 1 to 40 scale as the Project M boards, where lower is better. The source picture gives an order but no numbers, so the score comes from placement alone: first place is 1.000, last is 40.000, and everyone between is spaced evenly. Two fighters a few places apart are close calls; it says nothing more than the order does.'),
+   el('p',{},'SS is everyone scoring 2.000 or better, and the rest of S is one tier. A, B and C are split into thirds by placement: + is the top third, the plain letter the middle one, - the bottom one. S, E and F have no + or -.')),
+  el('div',{className:'rx-legend'},blocks.map(b=>el('span',{style:'--c:'+b.c[1]},b.t+' · '+b.L.length))),
   board,
   el('div',{className:'rx-cols'},
    el('div',{className:'rx-card'},el('h3',{},'Reading the board'),el('ul',{},
