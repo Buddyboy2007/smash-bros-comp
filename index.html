@@ -678,17 +678,20 @@ const BG8ORD=['SS','S+','S','S-','A+','A','A-','B+','B','B-','C+','C','C-','D+',
 const bg8Col=t=>BG8[t]||BG8[t.replace(/[+-]$/,'')]||BG8[t[0]+'+']||BG8[t[0]+'-']||BG8.F;
 const wl=n=>{const r=rec(n);return r.w+'–'+(r.m-r.w)};
 const powerSort=(a,b)=>{const x=rec(a),y=rec(b),ra=x.m?x.w/x.m:-1,rb=y.m?y.w/y.m:-1;return y.w-x.w||rb-ra||y.m-x.m||a.localeCompare(b)};
-function bg8Board(title,rows){
+/* one header per tier, its fighters wrapping 12 to a row underneath and black between tiers, the same layout as rxBoard.
+   plain is for the small Top 5 boards, which keep the grey board. */
+function bg8Board(title,rows,plain){
  let rank=0;const blocks=[];
- rows.forEach(o=>{const b=blocks[blocks.length-1];if(b&&b.t===o.t&&b.L.length<12)b.L.push(o);else blocks.push({t:o.t,L:[o]})});
- return el('div',{className:'bg8-wrap'},el('div',{className:'bg8-board'},el('div',{className:'bg8-title'},title),
-  el('div',{className:'bg8-grid'},blocks.map(({t,L})=>{const c=bg8Col(t);
-   return el('div',{className:'bg8',style:'--n:'+L.length+';--tc:'+c[0]+';--tb:'+c[1]},el('div',{className:'bg8-h'},t),
-    ...L.map(()=>el('div',{className:'bg8-c bg8-r'},String(++rank))),
-    ...L.map(o=>{const b=el('button',{type:'button',className:'bg8-c bg8-p',title:o.n+(o.tip?', '+o.tip:''),onclick:()=>o.rx?rxGo(o.n):go(o.n)},o.rx?rxPic(RXBY[o.n]):PMNAMES.has(o.n)?pmPic(o.n):img(o.n));b.setAttribute('aria-label',o.n);return b}),
-    ...L.map(o=>el('div',{className:'bg8-c bg8-s'},o.s)))}))));
+ rows.forEach(o=>{const b=blocks[blocks.length-1];if(b&&b.t===o.t)b.L.push(o);else blocks.push({t:o.t,L:[o]})});
+ return el('div',{className:'bg8-wrap'},el('div',{className:'bg8-board'+(plain?'':' rx-board')},el('div',{className:'bg8-title'},title),
+  el('div',{className:'bg8-grid'+(plain?'':' rx-tiers')},blocks.map(({t,L})=>{const c=bg8Col(t),lines=[];for(let i=0;i<L.length;i+=12)lines.push(L.slice(i,i+12));
+   return el('div',{className:'rx-tier',style:'--tc:'+c[0]+';--tb:'+c[1]},el('div',{className:'bg8-h'},t),
+    ...lines.map(R=>el('div',{className:'bg8',style:'--n:'+R.length},
+     ...R.map(()=>el('div',{className:'bg8-c bg8-r'},String(++rank))),
+     ...R.map(o=>{const b=el('button',{type:'button',className:'bg8-c bg8-p',title:o.n+(o.tip?', '+o.tip:''),onclick:()=>o.rx?rxGo(o.n):go(o.n)},o.rx?rxPic(RXBY[o.n]):PMNAMES.has(o.n)?pmPic(o.n):img(o.n));b.setAttribute('aria-label',o.n);return b}),
+     ...R.map(o=>el('div',{className:'bg8-c bg8-s'},o.s)))))}))));
 }
-const top5=(title,names)=>bg8Board(title,[...new Set(names)].filter(byName).sort(powerSort).slice(0,5).map(n=>({n,t:rankedTier(n),s:wl(n),tip:wl(n)+' record'})));
+const top5=(title,names)=>bg8Board(title,[...new Set(names)].filter(byName).sort(powerSort).slice(0,5).map(n=>({n,t:rankedTier(n),s:wl(n),tip:wl(n)+' record'})),true);
 /* ===== Project M Lab: every fighter's numbers read out of the Project+ moveset files (Fit<Name>.pac) ===== */
 const PMD=JSON.parse(document.getElementById('pmdata').textContent);
 const pmBase=n=>n.replace(/ \(PM\)$/,'');
